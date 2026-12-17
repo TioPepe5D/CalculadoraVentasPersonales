@@ -2099,8 +2099,28 @@ function adCreate(){
 function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2200);}
 function toastOk(msg){var o=document.getElementById('toastOk'),tx=document.getElementById('toastOkTxt');if(!o)return;tx.textContent=msg||'¡Guardado!';o.classList.add('show');setTimeout(function(){o.classList.remove('show');},2000);}
 
+var FB_WAIT_T0=Date.now();
+function fbNoCarga(){
+  var ua=navigator.userAgent||'';
+  document.getElementById('R').innerHTML=
+    '<div style="max-width:440px;margin:60px auto;padding:24px;font-family:sans-serif;color:#e6e6e6;background:#1a1f2b;border:1px solid #3a4152;border-radius:14px;line-height:1.5">'+
+    '<div style="font-size:20px;font-weight:700;margin-bottom:10px">⚠️ No se pudo conectar con el servidor</div>'+
+    '<p style="margin:0 0 12px;font-size:14px">La app no logró cargar Firebase (servidores de Google). Prueba:</p>'+
+    '<ol style="margin:0 0 14px;padding-left:20px;font-size:14px">'+
+      '<li>Revisa tu conexión a internet.</li>'+
+      '<li>Desactiva el bloqueador de anuncios o extensiones en esta página.</li>'+
+      '<li>Prueba en una ventana de incógnito u otro navegador (Chrome o Edge actualizado).</li>'+
+      '<li>Si tienes antivirus o estás en una red de trabajo, puede estar bloqueando <b>gstatic.com</b> y <b>googleapis.com</b>.</li>'+
+    '</ol>'+
+    '<button onclick="location.reload()" style="padding:10px 18px;border-radius:8px;border:0;background:#4a8fd6;color:#fff;font-size:14px;cursor:pointer">Reintentar</button>'+
+    '<div style="margin-top:14px;font-size:11px;color:#8a93a6;word-break:break-all">'+ua.replace(/</g,'&lt;')+'</div>'+
+    '</div>';
+}
 (function wait(){
-  if(!window.__FB){setTimeout(wait,100);return;}
+  if(!window.__FB){
+    if(Date.now()-FB_WAIT_T0>10000){fbNoCarga();return;}
+    setTimeout(wait,100);return;
+  }
   window.__FB.onAuth(function(user){
     fbUser=user;
     if(user){
@@ -2108,7 +2128,7 @@ function toastOk(msg){var o=document.getElementById('toastOk'),tx=document.getEl
         profile=pr;
         if(!pr){profile={uid:user.uid,email:user.email,name:user.email.split('@')[0],role:window.__FB.isAdmin(user.email)?'admin':'user',createdAt:Date.now()};window.__FB.saveUser(user.uid,profile);}
         R();
-      });
+      }).catch(function(e){console.error('getUser',e);profile={uid:user.uid,email:user.email,name:user.email.split('@')[0],role:window.__FB.isAdmin(user.email)?'admin':'user'};R();toast('Sin conexión con la base de datos');});
     } else {profile=null;R();}
   });
   R();
